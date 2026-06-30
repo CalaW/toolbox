@@ -208,6 +208,12 @@ button {
   align-items: start;
 }
 
+.tool-stack {
+  display: grid;
+  gap: 18px;
+  max-width: 1040px;
+}
+
 .panel {
   display: grid;
   gap: 16px;

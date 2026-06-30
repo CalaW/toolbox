@@ -55,15 +55,11 @@ const compareExamples: Record<CompareKind, { a: string; b: string }> = {
   },
 };
 
-export function RotationTool() {
+export function RotationConversionTool() {
   const [inputOverride, setInputOverride] = useState<RotationInputKind | null>(null);
   const [angleUnit, setAngleUnit] = useState<"deg" | "rad">("deg");
   const [quatOrder, setQuatOrder] = useState<"wxyz" | "xyzw">("wxyz");
   const [input, setInput] = useState(examples.matrix3);
-  const [compareKind, setCompareKind] = useState<CompareKind>("rotation");
-  const [compareA, setCompareA] = useState(compareExamples.rotation.a);
-  const [compareB, setCompareB] = useState(compareExamples.rotation.b);
-  const [referencePoint, setReferencePoint] = useState("0, 0, 0");
   const inferredInput = useMemo(() => inferInputKind(input, inputOverride), [input, inputOverride]);
 
   const conversion = useMemo(() => {
@@ -74,35 +70,8 @@ export function RotationTool() {
     }
   }, [angleUnit, inferredInput.kind, input, quatOrder]);
 
-  const comparison = useMemo(() => {
-    try {
-      if (compareKind === "rotation") {
-        const a = parseRotationLike("matrix3", compareA, quatOrder, angleUnit).rotation;
-        const b = parseRotationLike("matrix3", compareB, quatOrder, angleUnit).rotation;
-        return { value: { kind: "rotation" as const, delta: relativeRotation(a, b) }, error: "" };
-      }
-      const a = transformFromMatrix(parseMatrix4(compareA));
-      const b = transformFromMatrix(parseMatrix4(compareB));
-      const point = parseVec3(referencePoint);
-      const pa = applyTransform(a, point);
-      const pb = applyTransform(b, point);
-      return {
-        value: {
-          kind: "transform" as const,
-          delta: relativeTransform(a, b),
-          pointA: pa,
-          pointB: pb,
-          pointDiff: [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]] as Vec3,
-        },
-        error: "",
-      };
-    } catch (error) {
-      return { value: null, error: error instanceof Error ? error.message : String(error) };
-    }
-  }, [angleUnit, compareA, compareB, compareKind, quatOrder, referencePoint]);
-
   return (
-    <div className="tool-grid">
+    <div className="tool-stack">
       <section className="panel">
         <div className="panel-heading">
           <div>
@@ -150,6 +119,47 @@ export function RotationTool() {
         {conversion.error && <p className="error">{conversion.error}</p>}
         {conversion.value && <ConversionResult state={conversion.value} angleUnit={angleUnit} quatOrder={quatOrder} />}
       </section>
+    </div>
+  );
+}
+
+export function RotationComparisonTool() {
+  const [angleUnit, setAngleUnit] = useState<"deg" | "rad">("deg");
+  const [quatOrder, setQuatOrder] = useState<"wxyz" | "xyzw">("wxyz");
+  const [compareKind, setCompareKind] = useState<CompareKind>("rotation");
+  const [compareA, setCompareA] = useState(compareExamples.rotation.a);
+  const [compareB, setCompareB] = useState(compareExamples.rotation.b);
+  const [referencePoint, setReferencePoint] = useState("0, 0, 0");
+
+  const comparison = useMemo(() => {
+    try {
+      if (compareKind === "rotation") {
+        const a = parseRotationLike("matrix3", compareA, quatOrder, angleUnit).rotation;
+        const b = parseRotationLike("matrix3", compareB, quatOrder, angleUnit).rotation;
+        return { value: { kind: "rotation" as const, delta: relativeRotation(a, b) }, error: "" };
+      }
+      const a = transformFromMatrix(parseMatrix4(compareA));
+      const b = transformFromMatrix(parseMatrix4(compareB));
+      const point = parseVec3(referencePoint);
+      const pa = applyTransform(a, point);
+      const pb = applyTransform(b, point);
+      return {
+        value: {
+          kind: "transform" as const,
+          delta: relativeTransform(a, b),
+          pointA: pa,
+          pointB: pb,
+          pointDiff: [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]] as Vec3,
+        },
+        error: "",
+      };
+    } catch (error) {
+      return { value: null, error: error instanceof Error ? error.message : String(error) };
+    }
+  }, [angleUnit, compareA, compareB, compareKind, quatOrder, referencePoint]);
+
+  return (
+    <div className="tool-stack">
 
       <section className="panel">
         <div className="panel-heading">
@@ -159,6 +169,7 @@ export function RotationTool() {
               旋转差异为 <span className="math-inline">RΔ = R₁⁻¹R₂</span>；齐次变换同时计算参考点位移差。
             </p>
           </div>
+          <UnitControls angleUnit={angleUnit} setAngleUnit={setAngleUnit} />
         </div>
 
         <div className="segmented">
